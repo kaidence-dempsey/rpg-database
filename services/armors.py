@@ -221,7 +221,7 @@ def update_armor(db,armor_id,**kwargs):
         if value == "":
             continue
 
-        if key in {"name", "effect"}:
+        if key in {"name", "description"}:
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{key.title()} must be a non-whitespace string.")
 

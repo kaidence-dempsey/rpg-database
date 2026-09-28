@@ -48,6 +48,82 @@ def create_weapon(
     Returns:
         The newly created Weapon object, or None if a weapon with the same name already exists.
     """
+    #--------------------------------------
+    # REQUIRED FIELDS INPUT VALIDITY CHECK.
+    #--------------------------------------
+    # whitespace, "", and None are all invalid.
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("Name must be a non-empty string.")
+
+    if not isinstance(description, str) or not name.strip():
+        raise ValueError("Description must be a non-empty string.")
+
+    valid_weapon_classes = {"simple", "martial"}
+    valid_weapon_types = {"melee", "ranged"}
+
+    if weapon_class not in valid_weapon_classes:
+        raise ValueError("Weapon class must be simple or martial.")
+
+    if weapon_type not in valid_weapon_types:
+        raise ValueError("Weapon type must be melee or ranged.")
+
+    if (not isinstance(range_increment, int) and range_increment is not None) or isinstance(range_increment, bool):
+        raise ValueError("Range Increment must be an integer or None.")
+
+    if not isinstance(hands, int) or isinstance(hands, bool):
+        raise ValueError("Number of hands to wield must be 1 or 2.")
+
+    valid_damage_types = {"slicing", "puncturing", "crushing"}
+
+    if damage_type not in valid_damage_types:
+        raise ValueError("Damage type must be slicing, puncturing, or crushing.")
+
+    if (
+        not isinstance(base_damage, int)
+        or isinstance(base_damage, bool)
+        or not isinstance(partial_damage, int)
+        or isinstance(partial_damage, bool)
+        or not isinstance(crit_damage, int)
+        or isinstance(crit_damage, bool)
+    ):
+        raise ValueError("Damage must be an integer.")
+
+    if (
+        not isinstance(weight, int)
+        or isinstance(weight, bool)
+        or not isinstance(price, int)
+        or isinstance(price, bool)
+    ):
+        raise ValueError("Value must be an integer.")
+
+    #-----------------------
+    # VERIFY BUSINESS LOGIC.
+    #-----------------------
+    if weapon_type == "melee" and range_increment is not None:
+        raise ValueError("Melee weapons must have a range increment of None.")
+
+    if weapon_type == "ranged" and range_increment is None:
+        raise ValueError("Ranged weapons must have a range increment.")
+
+    if hands < 1 or hands > 2:
+        raise ValueError("Number of hands to wield a weapon must be 1 or 2.")
+
+    if base_damage < 1:
+        raise ValueError("Base damage must be greater than 0.")
+
+    if partial_damage < 1:
+        raise ValueError("Partial damage must be greater than 0.")
+
+    if crit_damage < 1:
+        raise ValueError("Critical damage must be greater than 0.")
+
+    if weight < 0:
+        raise ValueError("Weight must be 0 or greater.")
+
+    if price < 0:
+        raise ValueError("Price must be 0 or greater.")
+
+    # CREATION OF WEAPON OBJECT
     weapon = Weapon(
         name=name.title(),
         description=description,
@@ -62,9 +138,11 @@ def create_weapon(
         weight=weight,
         price=price
     )
-        
+
+    # ADD ASSOCIATED TRAITS  
     weapon.traits = traits
 
+    # ADD UNLESS NAME IS ALREADY PRESENT IN DATABASE
     db.add(weapon)
     try:
         db.commit()
@@ -168,7 +246,10 @@ def update_weapon(db,weapon_id,**kwargs):
 
     if not weapon:
         return None
-    
+
+    #-----------------------
+    # VALIDATE FIELD NAMES
+    #-----------------------   
     allowed_fields = {
         "name",
         "description",
@@ -184,12 +265,78 @@ def update_weapon(db,weapon_id,**kwargs):
         "price",
     }
 
-    for key, value in kwargs.items():
-        if key in allowed_fields:
-            setattr(weapon,key,value)
-        else:
+    for key in kwargs:
+        if key not in allowed_fields:
             raise ValueError(f"Invalid Field: {key}")
+
+    #---------------------------------------------
+    # VALIDATE INPUTS AND UPDATE PROVIDED FIELDS
+    #---------------------------------------------
+    valid_weapon_classes = {"simple", "martial"}
+    valid_weapon_types = {"melee", "ranged"}
+    valid_damage_types = {"slicing", "puncturing", "crushing"}   
+    for key, value in kwargs.items():
+        if value == "":
+            continue
+
+        if key in {"name", "description"}:
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{key.title()} must be a non-whitespace string.")
+
+        if key == "weapon_class":
+            if value not in valid_weapon_classes:
+                raise ValueError("Weapon class must be simple or martial.")
+
+        if key == "weapon_type":
+            if value not in valid_weapon_types:
+                raise ValueError("Weapon type must be melee or ranged.")
+
+        if key == "damage_type":
+            if value not in valid_damage_types:
+                raise ValueError("Damage type must be slicing, puncturing, or crushing.")
+
+        if key in {"hands", "base_damage", "partial_damage", "crit_damage", "weight", "price"}:
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise ValueError(f"{key.title()} must be an integer.")
+
+        setattr(weapon,key,value)
+
+    #-----------------------------------
+    # RESULTING FIELD LOGIC VALIDATION
+    #-----------------------------------  
+    if weapon.weapon_type == "melee" and weapon.range_increment is not None:
+        db.rollback()
+        raise ValueError("Melee weapons must have a range increment of None.")
+
+    if weapon.weapon_type == "ranged" and weapon.range_increment is None:
+        db.rollback()
+        raise ValueError("Ranged weapons must have a range increment.")
+
+    if weapon.hands < 1 or weapon.hands > 2:
+        db.rollback()
+        raise ValueError("Number of hands to wield a weapon must be 1 or 2.")
+
+    if weapon.base_damage < 1:
+        db.rollback()
+        raise ValueError("Base damage must be greater than 0.")
+
+    if weapon.partial_damage < 1:
+        db.rollback()
+        raise ValueError("Partial damage must be greater than 0.")
+
+    if weapon.crit_damage < 1:
+        db.rollback()
+        raise ValueError("Critical damage must be greater than 0.")
+
+    if weapon.weight < 0:
+        db.rollback()
+        raise ValueError("Weight must be 0 or greater.")
+
+    if weapon.price < 0:
+        db.rollback()
+        raise ValueError("Price must be 0 or greater.")
     
+    # UPDATE UNLESS ENTERED UPDATED NAME IS ALREADY PRESENT IN DATABASE.   
     try:
         db.commit()
         db.refresh(weapon)
