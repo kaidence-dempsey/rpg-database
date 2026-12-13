@@ -206,15 +206,14 @@ The console application provides an interface for creating, viewing, searching, 
 From the project root:
 python -m uvicorn api.main:app --reload
 
-The API will run locally
-
 The --reload option automatically restarts the server when code changes are detected.
 
 ## API Documentation
 FastAPI generates interactive API documentation through Swagger UI.
 
-Once the API is running, documentation is available at:
+When running the API locally, the documentation is available at:
 
+http://127.0.0.1:8000/docs
 
 This interface allows users to inspect available endpoints, view request and response schemas, and execute API requests directly from the browser.
 
