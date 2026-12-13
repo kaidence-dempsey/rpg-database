@@ -1,29 +1,34 @@
 # RPG Database
 A Python and SQLAlchemy backend for managing the data and character options of a homebrew tabletop role-playing game system.
 
-This project is being developed as a portfolio project to demonstrate database design, Python development, SQLAlchemy ORM usage,
-CRUD operations, relational data modeling, automated testing using pytest, and application architecture.
+This project is being developed as a portfolio project to demonstrate Python development, relational database design, SQLAlchemy ORM usage, CRUD operations, application architecture, automated testing, and REST API development.
 
-The eventual goal is to provide the backend for a web application where users can browse game content, create and manage characters,
-add homebrew content, and use an integrated dice roller.
+The eventual goal is to provide the backend for a web application where users can browse game content, create and manage characters, add homebrew content, and use an integrated dice roller.
 
 ## Current Status
 **In active development — V1 implementation underway.**
 
-The core database backend is implemented and has completed manual CRUD testing. Automated CRUD testing is currently being implemented with pytest, with service tests for Disciplines, Tags, Traits, Equipment, and Abilities completed, and additional service tests in progress.
+The core database backend and service layer are implemented. Console-based CRUD functionality is available, and automated testing is being developed with pytest. Service tests for Disciplines, Tags, Traits, Equipment, and Abilities have been completed, with additional testing underway.
+
+The FastAPI integration is also underway, providing a REST interface to the existing service layer. The initial API implementation that includes CRUD operations for each model is completed, with additional functionality to be added.
 
 ### Implemented
 - SQLAlchemy ORM database models
-- SQLite database
-- Database session management
+- SQLite database and session management
 - CRUD service layer
+- Business-rule and input validation
 - Console-based management menus
-- Input validation helpers
+- Reusable input validation and helper functions
 - Many-to-many relationship through association tables
 - Dynamic creation and association of Tags and Traits
 - Integrity and validation error handling
-- Database reset functionality
+- Database reset and initialization functionality
 - Seed data for development and testing
+- Automated service-layer tests using pytest
+- FastAPI application and database session dependency
+- Pydantic request and response schemas
+- REST API endpoints for management of each model
+- Interactive API documentation through Swagger UI
 - Consistent documentation and docstrings throughout the project
 
 ## Database Records
@@ -36,9 +41,36 @@ The current backend supports records for:
 - Equipment: General gear that characters can use while adventuring
 - Traits: Keywords assigned to weapons and armor to give them additional effects and functionality
 
+The database uses relational associations to connect records where appropriate. For example, Abilities can have multiple Tags, while Weapons and Armor can have multiple Traits.
+
 ## Project Structure
 ```text
 rpg-database/
+├──api/
+│   ├──routers/
+│   │  ├──__init__.py
+│   │  │  abilities.py
+│   │  │  armors.py
+│   │  │  disciplines.py
+│   │  │  equipments.py
+│   │  │  tags.py
+│   │  │  traits.py
+│   │  └──weapons.py
+│   │
+│   ├──schemas/
+│   │  ├──__init__.py
+│   │  │  ability.py
+│   │  │  armor.py
+│   │  │  discipline.py
+│   │  │  equipment.py
+│   │  │  tag.py
+│   │  │  trait.py
+│   │  └──weapon.py
+│   │
+│   ├──__init__.py
+│   │  dependencies.py
+│   └──main.py
+│
 ├──helpers/
 │   ├──__init__.py
 │   │  input_helpers.py
@@ -93,12 +125,14 @@ rpg-database/
 │   │  ├──test_create.py
 │   │  │  test_retrieve_delete.py
 │   │  └── test_update.py
+│   │
 │   │  __init__.py
 │   │  conftest.py
 │   │  test_disciplines.py
 │   │  test_equipments.py
 │   │  test_tags.py
-│   └──test_traits.py
+│   │  test_traits.py
+│   └──test_weapons.py
 │
 ├──database.py
 ├──main.py
@@ -111,109 +145,156 @@ rpg-database/
 The project is separated into several layers:
 
 ### Models
-Define the database schema and relationships using SQLAlchemy.
+Define the database schema and relationships using SQLAlchemy ORM. Models represent the records stored in the database and establish relationships between them.
 
 ### Services
-Contain the database operations and business logic. CRUD operations are handled here rather than directly by the menus.
+Contain database operations and business logic. CRUD operations, validation, and relationship management are handled here rather than directly by the menus or API routers.
+
+This allows the same business logic to be accessed through multiple interfaces without duplicating validation or database operations.
+
+### API
+Provides a REST interface using FastAPI. Routers handle HTTP requests and responses, while Pydantic schemas define the expected request and response data.
+
+The API delegates database operations and business rules to the existing service layer rather than implementing them independently.
+
+FastAPI automatically generates OpenAPI documentation, which is accessible through Swagger UI.
 
 ### Menus
-Provide the current console interface and collect user input.
+Provide the console-based interface for interacting with the database. Menus collect user input and call the appropriate service functions.
 
 ### Helpers
 Provide reusable input validation and utilities for adding and removing Tags and Traits from records.
 
 ### Seed Data
-Provides predefined development and testing data without requiring the user to manually enter records through the console interface.
+Provides predefined development and testing data without requiring users to manually enter records through the console interface.
 
 ### Tests
-Provides automatic CRUD testing for the service functions. Automated tests use pytest and an isolated test database so that test operations do not modify the development database.
-
-
-This separation is intended to make the backend reusable when the console interface is eventually replaced by an API and web frontend.
+Provide automated testing for service functions using pytest. Tests use an isolated test database so that test operations do not modify the development database.
 
 ## Technologies
-- Python
-- SQLAlchemy
-- SQLite
-- Git/GitHub
-- pytest
+- Python: Primary programming language.
+- SQLAlchemy: ORM and database interaction.
+- SQLite: Relational database.
+- FastAPI: REST API framework. 
+- Pydantic: Request and response data validation.
+- Uvicorn: ASGI server used to run the API.
+- Pytest: Automated testing framework.
+- OpenAPI/SwaggerUI: API specification and interactive documentation.
+- Git/GitHub: Version control and project hosting.
 
-## Running the Project
+## Installation and Setup
 ### Requirements
 - Python 3.x
-- SQLAlchemy
+- pip
 
-Install dependencies with:
-pip install sqlalchemy
+Install the project dependencies:
+python -m pip install sqlalchemy fastapi uvicorn pytest
 
-### Run the application
-For the first time running the application:
+### Initialize the Database
+For the initial setup, or to reset the database to its original seeded state:
 
 python reset_db.py
 
+Note: Running this script resets the database and restores the development seed data. Any changes made to the existing database will be lost.
+
+### Run the Console Application
 python main.py
 
-The current application provides a console-based interface for creating, viewing, searching, updating, and deleting database records.
-reset_db.py is used to both initialize the database tables for the first use, but can also be re-run to reset the database to its original state with the seed data.
+The console application provides an interface for creating, viewing, searching, updating, and deleting database records.
+
+### Run the API
+From the project root:
+python -m uvicorn api.main:app --reload
+
+The API will run locally
+
+The --reload option automatically restarts the server when code changes are detected.
+
+## API Documentation
+FastAPI generates interactive API documentation through Swagger UI.
+
+Once the API is running, documentation is available at:
+
+
+This interface allows users to inspect available endpoints, view request and response schemas, and execute API requests directly from the browser.
 
 ## Testing
-Manual CRUD testing has been done, and the application is currently undergoing development of automated CRUD testing.
+Automated testing is being developed using pytest, with a focus on validating service-layer behavior independently of the console interface and API.
 
-Automated testing focuses on:
+Automated testing covers:
 - Creating records
 - Retrieving individual and multiple records
-- Updating individual fields.
+- Updating individual fields
 - Deleting records
 - Handling invalid input
 - Handling duplicate records
+- Enforcing business rules
 - Maintaining many-to-many associations
 - Removing associations when related records are deleted
 - Preventing deletion when required relationships still exist
+- Database integrity and error handling
+
+Tests use an isolated database to prevent test operations from affecting development data.
+
+Run the test suite with:
+python -m pytest
 
 ## Planned Development
-This project is intentionally being developed in stages.
+Development is being approached incrementally, with the goal of establishing a functional backend and content-browsing interface before implementing more complex character and gameplay systems.
 
-### Phase 1 - Backend
-- Finish adding automated tests
-- Refine database relationships and validation
+### Phase 1 - Core Backend
+- Implement SQLAlchemy models and relational database structure.
+- Develop CRUD service functions for all database records.
+- Implement business-rule validation for all database records.
+- Build console-based management menus.
+- Develop automated pytest coverage for service-layer functionality.
 
-### Phase 2 - API
-Replace the console interface with a REST API using FastAPI
+### Phase 2 - REST API and Content Access
+- Implement intial CRUD API routers for all database models.
+- Develop additional endpoints to support frontend browsing and navigation.
+- Add search and filtering capabilities, such as:
+    - Searching records by name.
+    - Retrieving Abilities by Discipline.
+    - Filtering Abilities by Tags.
+    - Browsing Weapons and Armor by relevant properties.
 
-Planned API functionality includes:
-- Browsing game content
-- Creating and editing game content
-- Character creation and updates
-- Purchasing abilities with XP
-- Purchasing items with currency
-- Character data management
+### Phase 3 - Web Application and Content Browsing
+Develop a React frontend that communicates with the FastAPI backend.
 
-### Phase 3 - Web Interface
-Build a React frontend that communicates with the FastAPI backend.
+Initial functionality will focus on presenting and navigating existing game content:
+- Browse Disciplines and their associated Abilities.
+- Search and filter game content.
+- View detailed Ability descriptions and mechanical properties.
+- Browse Weapons, Armor, and Equipment, and any associated Traits.
+- Navigate between related records.
 
-The planned application will allow users to:
-- Browse game content
-- Create and manage characters
-- Add homebrew content
-- Manage character sheets
-- Roll character stats and skills
-- Roll abilities
-- View dice results and successes
+The initial objective is to establish a functional, usable interface for exploring the game's content before introducing character management and gameplay mechanics.
+
+### Phase 4 - Character Management and Game Mechanics
+Expand the application beyond content browsing to support character creation and progression.
+
+Planned functionality includes:
+- Creating and managing character sheets.
+- Purchasing Abilities using experience points.
+- Purchasing Weapons, Armor, and Equipment using currency.
+- Managing character resources and progression.
+- Implementing character-specific stats, skills, and other mechanical systems.
+- Rolling dice for skills, Abilities, and other tests in the game rules.
+- Using Abilities and displaying their results.
 
 ### Future Development
-A virtual tabletop component may eventually be added, including features such as:
-- Combat initiative tracking
-- Turn order management
-- Additional tabletop tools
-- Expanded dice functionality
-- Potential VTT functionality
+A virtual tabletop component may eventually be added, including:
+- Combat initiative tracking.
+- Turn order management.
+- Additional tabletop rules.
+- Expanded dice functionality.
+- Potential virtual tabletop functionality.
 
 The initial goal is to build a clean, demonstrable application before expanding into more complex tabletop functionality.
 
 ## About the Project
-This project began as a way to build a practical software portfolio around my own tabletop RPG system while developing 
-experience with relational databases, backend architecture, APIs, and frontend development.
+This project began as a way to build a practical software portfolio around my own tabletop RPG system while developing experience with relational databases, backend architecture, APIs, and frontend development.
 
-The scope is intentionally being kept manageable during the initial development phase. The first complete version 
-will prioritize demonstrating software development skills over implementing every nuance of the underlying RPG ruleset.
-The current seed data provided to the database reflects this priority, as it is intentionally left simple.
+The scope is intentionally being kept manageable during the initial development phase. The first complete version will prioritize demonstrating software development skills and sound application architecture over implementing every nuance of the underlying RPG ruleset.
+
+The current seed data reflects this priority and is intentionally kept simple, allowing development to focus on the underlying database structure, service logic, validation, and API functionality.

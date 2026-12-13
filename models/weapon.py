@@ -24,7 +24,7 @@ class Weapon(Base):
     weapon_type = Column(String) #Melee, Ranged
     range_increment = Column(Integer, nullable=True)
     hands = Column(Integer) #One-handed or two-handed
-    damage_type = Column(String)
+    damage_type = Column(String) #Puncturing, Crushing, Slicing
     base_damage = Column(Integer)
     partial_damage = Column(Integer)
     crit_damage = Column(Integer)

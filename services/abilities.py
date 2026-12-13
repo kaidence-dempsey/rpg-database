@@ -238,7 +238,7 @@ def update_ability(db, ability_id, **kwargs):
             - resource_type: New type of resource expended when the Ability is used. Can be None.
             - resource_cost: New amount of resource_type that is spent when the Ability is used. Is None if resource_type is None.
             - discipline_id: New primary key of an existing Discipline associated with the Ability.
-            - tag_names: New list of Tag names to be associated with the Ability. 
+            - tags: New list of Tag objects to be associated with the Ability. 
 
     Returns:
         The updated Ability object, or None if not found, or the updated name already exists.
@@ -265,7 +265,8 @@ def update_ability(db, ability_id, **kwargs):
         "momentum_cost",
         "resource_type",
         "resource_cost",
-        "discipline_id"
+        "discipline_id",
+        "tags"
     }
 
     for key in kwargs:
@@ -306,6 +307,17 @@ def update_ability(db, ability_id, **kwargs):
             if value is not None and (not isinstance(value, int) or isinstance(value,bool)):
                 raise ValueError("Resource Cost must be None or of type integer.")                 
 
+
+        if key == "tags":
+            if not isinstance(value, list):
+                raise ValueError("Tags must be provided as a list.")
+
+            if not all(isinstance(tag, Tag) for tag in value):
+                raise ValueError("Tags must contain valid Tag objects.")
+
+            ability.tags = value
+            continue
+
         setattr(ability,key,value)
 
     #-----------------------------------
@@ -340,6 +352,7 @@ def update_ability(db, ability_id, **kwargs):
         raise ValueError("A resource cost requires a resource type.")
 
     if get_discipline_by_id(db, ability.discipline_id) is None:
+        db.rollback()
         raise ValueError("Discipline ID is invalid. ")
 
     # UPDATE UNLESS ENTERED UPDATED NAME IS ALREADY PRESENT IN DATABASE.  
